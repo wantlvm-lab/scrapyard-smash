@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#12100e" />
+  <title>废品厂 · 重锤砸铁</title>
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Impact screen-edge flash & shockwave vignette -->
+    <div id="impact-flash" aria-hidden="true"></div>
+    <div id="blast-flash" aria-hidden="true"></div>
+    <div id="impact-vignette" aria-hidden="true"></div>
+
+    <!-- Subtle diegetic aim reticle + charge ring (no arcade clutter) -->
+    <div id="reticle" aria-hidden="true">
+      <svg class="reticle-svg" viewBox="0 0 64 64">
+        <circle class="reticle-track" cx="32" cy="32" r="22" />
+        <circle id="charge-arc" class="reticle-charge" cx="32" cy="32" r="22" />
+        <circle class="reticle-dot" cx="32" cy="32" r="2.2" />
+      </svg>
+    </div>
+
+    <!-- Minimal top-right industrial utility buttons -->
+    <div class="hud-actions">
+      <button id="btn-next" class="icon-btn" type="button" title="换下一个废品" aria-label="换下一个废品">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 12h13" />
+          <path d="m13 6 6 6-6 6" />
+        </svg>
+      </button>
+      <button id="btn-sound" class="icon-btn" type="button" title="声音开关" aria-label="声音开关">
+        <svg id="icon-sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+        </svg>
+        <svg id="icon-sound-off" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+          <line x1="23" y1="9" x2="17" y2="15" />
+          <line x1="17" y1="9" x2="23" y2="15" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Subtle item tag & transient hint (no score, no timer) -->
+    <div id="scrap-label" class="scrap-label" aria-live="polite"></div>
+
+    <!-- Rugged industrial spray-stencil stamp when an item is crushed flat -->
+    <div id="done-popup" class="done-popup" aria-live="polite" aria-hidden="true">
+      <svg class="stencil-defs" width="0" height="0" aria-hidden="true">
+        <defs>
+          <filter id="stencil-grunge" x="-5%" y="-5%" width="110%" height="110%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" result="noise" />
+            <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.8" xChannelSelector="R" yChannelSelector="G" />
+          </filter>
+        </defs>
+      </svg>
+      <div class="stencil-stamp">
+        <div class="stencil-rule"></div>
+        <div id="done-title" class="stencil-main">压扁 · 回收</div>
+        <div class="stencil-meta">
+          <span id="done-sub">废铁油桶</span>
+          <span class="stencil-sep">//</span>
+          <span>OK</span>
+        </div>
+        <div class="stencil-rule"></div>
+      </div>
+    </div>
+
+    <div id="hint-bar" class="hint-bar">轻点挥锤 · 长按蓄力重砸 · 拖动微调视角</div>
+
+    <!-- Rugged industrial "blown up" death screen when smashing the live missile -->
+    <div id="death-overlay" class="death-overlay" aria-live="assertive" aria-hidden="true">
+      <div class="death-panel">
+        <div class="death-stamp">
+          <div id="death-title" class="death-title">你被炸死了</div>
+          <div id="death-sub" class="death-sub">未拆引信导弹被引爆 // 废品厂报废</div>
+        </div>
+        <button id="btn-restart" class="restart-btn" type="button">重新开始</button>
+      </div>
+    </div>
+
+    <!-- Clean entry / loading overlay to unlock mobile Web Audio cleanly -->
+    <div id="loading-screen" class="loading-screen">
+      <div class="loading-card">
+        <div class="loading-badge">SCRAPYARD</div>
+        <h1 class="loading-title">废品厂 · 砸废铁</h1>
+        <p id="loading-status" class="loading-status">正在搬运重锤与废铁…</p>
+        <div class="loading-bar-wrap">
+          <div id="loading-bar" class="loading-bar"></div>
+        </div>
+        <button id="btn-start" class="start-btn hidden" type="button">拿起铁锤</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

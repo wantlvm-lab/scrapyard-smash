@@ -1,0 +1,555 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body,
+#app {
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  background: #100e0c;
+  color: #ece3d5;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Noto Sans SC", sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none;
+}
+
+#game-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+/* Impact VFX overlays */
+#impact-flash {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    circle at var(--hit-x, 50%) var(--hit-y, 55%),
+    rgba(255, 200, 120, 0.36) 0%,
+    rgba(255, 118, 38, 0.14) 36%,
+    rgba(0, 0, 0, 0) 72%
+  );
+  mix-blend-mode: screen;
+  will-change: opacity;
+}
+
+#blast-flash {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 22;
+  background: radial-gradient(
+    circle at 50% 54%,
+    rgba(255, 250, 224, 1) 0%,
+    rgba(255, 165, 52, 0.96) 42%,
+    rgba(190, 42, 12, 0.92) 85%,
+    rgba(24, 8, 4, 0.96) 100%
+  );
+  will-change: opacity;
+}
+
+#impact-vignette {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(0, 0, 0, 0) 48%,
+    rgba(10, 7, 5, 0.52) 100%
+  );
+  opacity: 0.72;
+  transition: transform 90ms ease-out;
+  will-change: opacity, transform;
+}
+
+#impact-vignette.punch {
+  opacity: 1;
+  transform: scale(0.955);
+}
+
+/* Diegetic minimal aim & charge reticle */
+#reticle {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  width: 56px;
+  height: 56px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  opacity: 0.65;
+  transition: opacity 150ms ease, transform 90ms ease;
+  will-change: left, top, transform, opacity;
+}
+
+#reticle.on-target {
+  opacity: 0.95;
+}
+
+#reticle.charging {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1.16);
+}
+
+#reticle.impact-kick {
+  transform: translate(-50%, -50%) scale(1.42);
+}
+
+.reticle-svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.reticle-track {
+  fill: none;
+  stroke: rgba(255, 240, 215, 0.14);
+  stroke-width: 2.2;
+}
+
+.reticle-charge {
+  fill: none;
+  stroke: #ff8c32;
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  stroke-dasharray: 138.23;
+  stroke-dashoffset: 138.23;
+  filter: drop-shadow(0 0 6px rgba(255, 132, 36, 0.75));
+}
+
+.reticle-dot {
+  fill: rgba(255, 244, 224, 0.85);
+}
+
+#reticle.on-target .reticle-dot {
+  fill: #ffaa4c;
+}
+
+/* Top-right minimal industrial controls */
+.hud-actions {
+  position: fixed;
+  top: max(14px, env(safe-area-inset-top));
+  right: max(14px, env(safe-area-inset-right));
+  display: flex;
+  gap: 10px;
+  z-index: 10;
+}
+
+.icon-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 222, 185, 0.18);
+  background: rgba(20, 17, 14, 0.76);
+  color: rgba(244, 232, 214, 0.88);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: transform 90ms ease, background 150ms ease, border-color 150ms ease;
+}
+
+.icon-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+.icon-btn:active {
+  transform: scale(0.92);
+  background: rgba(255, 138, 46, 0.25);
+  border-color: rgba(255, 162, 82, 0.55);
+}
+
+/* Minimal scrap name pill (fades gently when new item arrives) */
+.scrap-label {
+  position: fixed;
+  top: max(18px, env(safe-area-inset-top));
+  left: max(16px, env(safe-area-inset-left));
+  padding: 7px 13px;
+  border-radius: 999px;
+  background: rgba(18, 15, 12, 0.74);
+  border: 1px solid rgba(255, 218, 175, 0.14);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: rgba(244, 233, 216, 0.82);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: opacity 280ms ease, transform 280ms ease;
+  z-index: 9;
+}
+
+.scrap-label.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.scrap-label.danger {
+  border-color: rgba(255, 76, 46, 0.72);
+  background: rgba(66, 16, 10, 0.72);
+  color: #ffb8a8;
+  box-shadow: 0 0 16px rgba(255, 58, 28, 0.32);
+}
+
+/* Raw industrial stencil stamp (distressed factory paint mark, zero web-card chrome) */
+.stencil-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.done-popup {
+  position: fixed;
+  top: max(17%, 84px);
+  left: 50%;
+  transform: translate(-50%, 0) scale(1.75) rotate(-5deg);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 15;
+  will-change: transform, opacity;
+}
+
+.done-popup.show {
+  opacity: 0.94;
+  transform: translate(-50%, 0) scale(1) rotate(-4deg);
+  transition: transform 95ms cubic-bezier(0.18, 0.95, 0.3, 1), opacity 60ms linear;
+}
+
+.done-popup.exit {
+  opacity: 0;
+  transform: translate(-50%, -6px) scale(0.98) rotate(-4deg);
+  transition: opacity 320ms ease-out, transform 320ms ease-out;
+}
+
+.stencil-stamp {
+  position: relative;
+  padding: 7px 20px 8px;
+  border: 3px solid rgba(235, 174, 52, 0.92);
+  background: rgba(18, 13, 10, 0.42);
+  box-shadow: inset 0 0 0 2px rgba(18, 13, 10, 0.72);
+  filter: url(#stencil-grunge);
+  text-align: center;
+}
+
+/* Corner rivet marks */
+.stencil-stamp::before,
+.stencil-stamp::after {
+  content: "";
+  position: absolute;
+  left: 5px;
+  right: 5px;
+  height: 2px;
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(235, 174, 52, 0.7) 0 10px,
+    transparent 10px 15px
+  );
+}
+
+.stencil-stamp::before {
+  top: 4px;
+}
+
+.stencil-stamp::after {
+  bottom: 4px;
+}
+
+.stencil-rule {
+  height: 1px;
+}
+
+.stencil-main {
+  font-family: "PingFang SC", "Noto Sans SC", "Arial Black", Impact, sans-serif;
+  font-size: 26px;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  text-indent: 0.16em;
+  color: #f0b53e;
+  text-shadow: 0 2px 0 rgba(12, 8, 6, 0.95);
+  line-height: 1.15;
+  white-space: nowrap;
+  padding-top: 3px;
+}
+
+.stencil-meta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 3px;
+  padding-bottom: 3px;
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: rgba(238, 222, 194, 0.85);
+  text-transform: uppercase;
+  text-shadow: 0 1px 0 rgba(12, 8, 6, 0.9);
+  white-space: nowrap;
+}
+
+.stencil-sep {
+  color: rgba(235, 174, 52, 0.75);
+}
+
+html[lang="en"] .stencil-main {
+  font-size: 22px;
+  letter-spacing: 0.1em;
+  text-indent: 0.1em;
+}
+
+html[lang="en"] .loading-title {
+  font-size: 24px;
+  letter-spacing: 0.08em;
+}
+
+/* Gritty charred industrial explosion death screen */
+.death-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 26;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: radial-gradient(
+    circle at 50% 48%,
+    rgba(52, 16, 8, 0.72) 0%,
+    rgba(12, 7, 5, 0.94) 76%
+  );
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 380ms ease, visibility 380ms ease;
+}
+
+.death-overlay.visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.death-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  width: min(360px, 90vw);
+  text-align: center;
+}
+
+.death-stamp {
+  width: 100%;
+  padding: 18px 20px;
+  border: 4px solid rgba(236, 72, 42, 0.95);
+  background: rgba(16, 8, 6, 0.78);
+  box-shadow: inset 0 0 0 3px rgba(16, 8, 6, 0.85);
+  filter: url(#stencil-grunge);
+  transform: rotate(-3deg) scale(1.22);
+  transition: transform 140ms cubic-bezier(0.18, 0.95, 0.3, 1);
+}
+
+.death-overlay.visible .death-stamp {
+  transform: rotate(-2.5deg) scale(1);
+}
+
+.death-title {
+  font-family: "PingFang SC", "Noto Sans SC", "Arial Black", Impact, sans-serif;
+  font-size: 36px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  text-indent: 0.14em;
+  color: #ff5638;
+  text-shadow: 0 3px 0 rgba(10, 4, 2, 0.95);
+  line-height: 1.15;
+}
+
+html[lang="en"] .death-title {
+  font-size: 32px;
+  letter-spacing: 0.1em;
+  text-indent: 0.1em;
+}
+
+.death-sub {
+  margin-top: 8px;
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: rgba(245, 206, 174, 0.85);
+}
+
+.restart-btn {
+  padding: 13px 34px;
+  border: 2px solid #f0b53e;
+  border-radius: 2px;
+  background: repeating-linear-gradient(
+    -45deg,
+    rgba(240, 181, 62, 0.18) 0 10px,
+    rgba(18, 14, 10, 0.86) 10px 20px
+  );
+  color: #fff2d4;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-indent: 0.14em;
+  cursor: pointer;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.65);
+  transition: transform 90ms ease, background 120ms ease;
+}
+
+.restart-btn:active {
+  transform: scale(0.95);
+}
+
+/* Subtle bottom gesture hint that fades out permanently after first hits */
+.hint-bar {
+  position: fixed;
+  bottom: max(22px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(16, 13, 10, 0.78);
+  border: 1px solid rgba(255, 218, 175, 0.15);
+  font-size: 13px;
+  color: rgba(245, 234, 218, 0.82);
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  pointer-events: none;
+  transition: opacity 600ms ease, transform 600ms ease;
+  z-index: 9;
+}
+
+.hint-bar.fade-out {
+  opacity: 0;
+  transform: translate(-50%, 10px);
+}
+
+/* Loading & entry overlay */
+.loading-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: radial-gradient(circle at 50% 40%, #261e17 0%, #100d0b 75%);
+  transition: opacity 420ms ease, visibility 420ms ease;
+}
+
+.loading-screen.done {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.loading-card {
+  width: min(340px, 90vw);
+  text-align: center;
+  padding: 28px 24px 26px;
+  border-radius: 18px;
+  background: rgba(25, 21, 18, 0.86);
+  border: 1px solid rgba(255, 178, 92, 0.22);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+}
+
+.loading-badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  color: #f39c3d;
+  background: rgba(243, 156, 61, 0.14);
+  border: 1px solid rgba(243, 156, 61, 0.3);
+  margin-bottom: 12px;
+}
+
+.loading-title {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #f7efe2;
+  margin-bottom: 8px;
+}
+
+.loading-status {
+  font-size: 13px;
+  color: rgba(236, 222, 202, 0.66);
+  margin-bottom: 18px;
+}
+
+.loading-bar-wrap {
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.loading-bar {
+  width: 8%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #d96b1f, #ffb347);
+  transition: width 180ms ease;
+}
+
+.start-btn {
+  margin-top: 20px;
+  width: 100%;
+  padding: 13px 20px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 196, 120, 0.45);
+  background: linear-gradient(180deg, #e07625 0%, #b85312 100%);
+  color: #fff8ee;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(212, 98, 22, 0.35);
+  transition: transform 100ms ease, filter 120ms ease;
+}
+
+.start-btn:hover {
+  filter: brightness(1.08);
+}
+
+.start-btn:active {
+  transform: scale(0.96);
+}
+
+.hidden {
+  display: none !important;
+}
+
+@media (pointer: coarse) {
+  /* SVG displacement filters force software rasterization on some mobile GPUs during pop-in */
+  .stencil-stamp,
+  .death-stamp {
+    filter: none;
+  }
+}
+
+@media (max-width: 520px) {
+  .hint-bar {
+    font-size: 12px;
+    padding: 7px 13px;
+  }
+}

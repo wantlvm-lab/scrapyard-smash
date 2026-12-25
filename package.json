@@ -1,0 +1,18 @@
+{
+  "name": "scrapyard-smash",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "第一人称废品厂砸废铁解压游戏 — Three.js 真实物理形变与强打击感",
+  "scripts": {
+    "dev": "vite --port 5199 --host 0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview --port 4199 --host 0.0.0.0"
+  },
+  "dependencies": {
+    "three": "^0.175.0"
+  },
+  "devDependencies": {
+    "vite": "^6.2.0"
+  }
+}
